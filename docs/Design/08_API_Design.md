@@ -1387,248 +1387,84 @@ POST /api/v1/projects/{projectId}/milestones
 
 ## Overview
 
-The Task Service manages all work execution activities inside WorkSphere.
+The Task Service manages task creation, assignment, status, progress, filtering, and history for the MVP. Project and employee records remain owned by their respective services and are resolved through their APIs.
 
-It handles:
+Database: `task_db`
+Base URL: `/api/v1/tasks`
 
-- Task creation
-- Assignment
-- Status management
-- Comments
-- Attachments
-- Labels
-- Checklists
-- Dependencies
-- Task history
+## Task API Catalog
 
-Database:
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| POST | `/api/v1/tasks` | Create a task |
+| GET | `/api/v1/tasks` | Search and filter tasks (paginated) |
+| GET | `/api/v1/tasks/{taskId}` | Retrieve task details |
+| PUT | `/api/v1/tasks/{taskId}` | Update task fields |
+| PUT | `/api/v1/tasks/{taskId}/assign` | Assign one employee |
+| PATCH | `/api/v1/tasks/{taskId}/status` | Change task status |
+| PATCH | `/api/v1/tasks/{taskId}/progress` | Update progress |
+| GET | `/api/v1/tasks/{taskId}/history` | Retrieve immutable task history |
 
-```
-task_db
-```
+Successful responses use the shared `{ "success": true, "message": "...", "data": ... }` envelope. Create returns HTTP `201`; other listed operations return HTTP `200`.
 
-Base URL:
+## Create Task
 
-```
-/api/v1/tasks
-```
-
----
-
-# Task API Catalog
-
-| API | Method | Endpoint | Purpose |
-|-----|--------|----------|---------|
-| Create Task | POST | /tasks | Create task |
-| Get Task | GET | /tasks/{id} | Retrieve task |
-| Update Task | PUT | /tasks/{id} | Update task |
-| Delete Task | DELETE | /tasks/{id} | Soft delete |
-| Assign Task | PUT | /tasks/{id}/assign | Assign task |
-| Update Status | PATCH | /tasks/{id}/status | Change status |
-| Add Comment | POST | /tasks/{id}/comments | Add comment |
-| Add Attachment | POST | /tasks/{id}/attachments | Upload attachment |
-| Add Checklist | POST | /tasks/{id}/checklists | Add checklist item |
-
----
-
-# 23.1 Create Task API
-
-## Endpoint
-
-```
-POST /api/v1/tasks
-```
-
----
-
-## Request
+`POST /api/v1/tasks`
 
 ```json
 {
- "projectId":"uuid",
- "title":"Implement authentication module",
- "description":"Develop JWT authentication",
- "priority":"HIGH",
- "dueDate":"2026-08-15"
+   "projectId": "uuid",
+   "title": "Prepare release",
+   "description": "Complete release checklist",
+   "priority": "HIGH",
+   "assigneeId": "uuid",
+   "startDate": "2026-11-01",
+   "dueDate": "2026-11-30"
 }
 ```
 
----
+`projectId` and a non-blank title are required. Priority defaults to `MEDIUM`; assignee, description, and dates are optional. The organization is derived from the verified project, not accepted from the request.
 
-## Response
+## Update Task
 
-HTTP:
+`PUT /api/v1/tasks/{taskId}` accepts `title`, `description`, `priority`, `startDate`, and `dueDate`. Title and priority are required. Due date cannot precede start date. Completed tasks must be reopened before editing.
 
-```
-201 Created
-```
+## Assign Task
+
+`PUT /api/v1/tasks/{taskId}/assign`
 
 ```json
-{
- "success":true,
- "message":"Task created successfully",
- "data":{
-    "id":"uuid"
- }
-}
+{ "assigneeId": "uuid" }
 ```
 
----
+The assignee must be active and belong to the task organization. Each task has at most one assignee. Assignment changes are recorded in history.
 
-# 23.2 Get Task API
+## Status and Progress
 
-## Endpoint
+`PATCH /api/v1/tasks/{taskId}/status` accepts `{ "status": "IN_PROGRESS" }`. Supported values are `TO_DO`, `IN_PROGRESS`, `BLOCKED`, and `COMPLETED`.
 
-```
-GET /api/v1/tasks/{id}
-```
+`PATCH /api/v1/tasks/{taskId}/progress` accepts `{ "progress": 65 }`, with an integer from 0 through 100. A task may be completed only when progress is 100. Completed tasks must be reopened before changing progress.
 
----
+Supported priorities are `LOW`, `MEDIUM`, `HIGH`, and `CRITICAL`.
 
-## Response
+## Search, Details, and History
 
-```json
-{
- "id":"uuid",
- "title":"Implement authentication module",
- "status":"IN_PROGRESS",
- "priority":"HIGH",
- "assigneeId":"uuid"
-}
-```
+`GET /api/v1/tasks` accepts optional `projectId`, `assigneeId`, `priority`, `status`, and `search` query parameters, plus Spring pagination parameters `page` and `size`. Employees see only their assigned tasks; managers may see organization tasks, and project managers may see all tasks in their project.
 
----
+`GET /api/v1/tasks/{taskId}` returns task identifiers, project and organization IDs, assignee and reporter IDs, title, description, status, priority, progress, dates, and timestamps.
 
-# 23.3 Assign Task API
+`GET /api/v1/tasks/{taskId}/history` returns newest-first change entries containing action, actor, old/new values, and timestamp. History entries are append-only.
 
-## Endpoint
+## Authorization and Errors
 
-```
-PUT /api/v1/tasks/{id}/assign
-```
+- Callers must be authenticated and have an active employee profile.
+- Authentication must be validated by the service security boundary and exposed as a UUID principal with roles; gateway/JWT integration remains a separate MVP dependency.
+- Task reads and updates are constrained by organization and assignment/project-manager access.
+- Task creation and assignment require an organization manager, organization admin, platform admin, or project manager.
+- Project and employee validation calls forward the caller's authorization header to the owning service APIs. No cross-service database access or foreign keys are used.
+- Invalid request values/dates return `400`; missing tasks or employees return `404`; forbidden organization/resource access returns `403`; inactive assignees and completion conflicts return `409`; unavailable project/user services return `503`.
 
----
-
-## Request
-
-```json
-{
- "assigneeId":"uuid"
-}
-```
-
----
-
-## Business Rules
-
-- Assignee must belong to the same organization.
-- Only authorized users can assign tasks.
-- Assignment changes must be audited.
-
----
-
-# 23.4 Update Task Status API
-
-## Endpoint
-
-```
-PATCH /api/v1/tasks/{id}/status
-```
-
----
-
-## Request
-
-```json
-{
- "status":"COMPLETED"
-}
-```
-
----
-
-## Allowed Status Values
-
-```
-TODO
-IN_PROGRESS
-REVIEW
-COMPLETED
-CANCELLED
-```
-
----
-
-# 23.5 Add Task Comment API
-
-## Endpoint
-
-```
-POST /api/v1/tasks/{id}/comments
-```
-
----
-
-## Request
-
-```json
-{
- "comment":"Authentication module completed"
-}
-```
-
----
-
-# 23.6 Add Attachment API
-
-## Endpoint
-
-```
-POST /api/v1/tasks/{id}/attachments
-```
-
----
-
-## Storage Flow
-
-```
-User
- |
- v
-Task Service
- |
- v
-MinIO Storage
- |
- v
-Attachment Metadata
-(task_db)
-```
-
----
-
-# Task API Business Rules
-
-| Rule ID | Description |
-|---------|-------------|
-| TASK-API-001 | Every task belongs to one project. |
-| TASK-API-002 | Tasks support one primary assignee. |
-| TASK-API-003 | Task history is immutable. |
-| TASK-API-004 | Attachments are stored externally. |
-| TASK-API-005 | Circular dependencies are prohibited. |
-
----
-
-# Task API Security Rules
-
-| ID | Rule |
-|-|-|
-| TASK-SEC-001 | Only authorized members can access tasks. |
-| TASK-SEC-002 | Organization isolation is mandatory. |
-| TASK-SEC-003 | Task modifications generate audit events. |
-| TASK-SEC-004 | Attachments require permission validation. |
-
----
+Comments, attachments, labels, checklists, dependencies, and task deletion are not part of the current task-service implementation.
 
 # 24. Document Service API Design
 

@@ -118,9 +118,45 @@ Confirmed Flyway migration files exist for auth, user, project, and task service
 - `database/project-service/db/migration/V1__create_project_foundation.sql`
 - `database/task-service/db/migration/V1__create_task_foundation.sql`
 
-The migrations use PostgreSQL UUIDs, indexes, constraints, audit columns, soft-deletion fields, and service-local relationships. Auth, user, and project application resources also contain database configuration. The task migration is database work, not task runtime implementation.
+The migrations use PostgreSQL UUIDs, indexes, constraints, audit columns, soft-deletion fields, and service-local relationships. Auth, user, project, and task application resources now contain database configuration, and the task service packages and runs its migration.
 
-## 7. Repository Milestones
+## 7. Task Service Core Implementation
+
+The Task Service now has task persistence, APIs, authorization checks, project/employee lookups through their owning service APIs, and task history.
+
+Confirmed behavior:
+
+- Creates tasks within an existing project, deriving the organization from the Project Service response.
+- Supports one assignee per task, validates active status and same-organization membership through the User Service API, and forwards the caller authorization header.
+- Supports priorities `LOW`, `MEDIUM`, `HIGH`, and `CRITICAL`.
+- Supports statuses `TO_DO`, `IN_PROGRESS`, `BLOCKED`, and `COMPLETED`.
+- Provides paginated task search/filtering by project, assignee, priority, status, and text; task detail and history endpoints are also present.
+- Allows task managers to create, assign, and edit tasks; assigned employees can update their task progress/status; project managers retain project-scoped access.
+- Requires progress to reach 100 before completion and rejects invalid task dates.
+- Records creation, edits, assignment, status, priority, and progress changes as append-only history rows.
+- Uses only task-service-owned tables; project and employee data are resolved through APIs, not cross-service database access.
+- Consumes an authenticated UUID principal and roles; standalone JWT validation/routing still depends on the pending API Gateway and shared service-security integration.
+
+Key evidence:
+
+- `backend/task-service/src/main/java/com/nexoralabs/worksphere/task/api/TaskController.java`
+- `backend/task-service/src/main/java/com/nexoralabs/worksphere/task/service/TaskService.java`
+- `backend/task-service/src/main/java/com/nexoralabs/worksphere/task/service/ProjectServiceClient.java`
+- `backend/task-service/src/main/java/com/nexoralabs/worksphere/task/service/UserServiceClient.java`
+- `backend/task-service/src/main/java/com/nexoralabs/worksphere/task/domain/Task.java`
+- `backend/task-service/src/main/java/com/nexoralabs/worksphere/task/domain/TaskHistory.java`
+- `backend/task-service/src/test/java/com/nexoralabs/worksphere/task/service/TaskServiceTest.java`
+
+Validation on 2026-11-28:
+
+- `mvn -f backend/pom.xml -pl task-service -am package` passed; all 7 focused task tests passed.
+- `mvn -f backend/pom.xml test` passed; all 23 backend tests passed across auth, user, project, and task services.
+- The packaged JAR contains `db/migration/V1__create_task_foundation.sql`.
+- An isolated PostgreSQL 17 startup applied Flyway V1 and passed Hibernate schema/repository validation. The disposable database was removed after the check.
+
+Still pending: PostgreSQL CRUD/history integration tests and end-to-end authentication/routing through the not-yet-implemented API Gateway.
+
+## 8. Repository Milestones
 
 Representative commits confirmed in local history:
 
@@ -131,15 +167,15 @@ Representative commits confirmed in local history:
 - `0d2ea2a` — user organization foundation
 - `0a56bd2` — project management foundation
 
-## 8. Documentation Baseline
+## 9. Documentation Baseline
 
 Project charter, vision, requirements, architecture, database/API/design, deployment, testing, quality, and planning documentation is present under `docs/`. This counts as project/specification coverage, not implementation coverage.
 
-## 9. Items Not Yet Confirmed by this Tracker
+## 10. Items Not Yet Confirmed by this Tracker
 
 The presence of source folders or documentation does not prove feature completion. Pending or unverified areas must remain in `03_Left_To_Do_Next.md` until source code, tests, and validation confirm completion.
 
-## Maintenance Rule
+## 11. Maintenance Rule
 
 Whenever a task is implemented and validated:
 

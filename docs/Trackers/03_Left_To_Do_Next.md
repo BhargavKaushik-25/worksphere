@@ -5,27 +5,17 @@
 
 This is the active backlog tracker. Move an item here only if implementation is missing or evidence is not yet sufficient. When work is completed and validated, remove the item from this file and add the result to `02_Covered_Till_Now.md`.
 
-## Priority 1 — Task Management Service
+## Priority 1 — Task Persistence Integration Coverage
 
-**Goal:** Deliver the remaining core domain service for the MVP.
+**Goal:** Add database-backed task behavior tests after the service implementation.
 
-- [ ] Implement task entities, repositories, DTOs, validation, and persistence behavior.
-- [ ] Implement task creation within projects.
-- [ ] Implement assignment to active employees.
-- [ ] Implement task priority handling: Low, Medium, High, Critical.
-- [ ] Implement task lifecycle: To Do, In Progress, Blocked, Completed.
-- [ ] Implement progress updates.
-- [ ] Implement task listing/detail/filter APIs.
-- [ ] Implement task history and audit events.
-- [ ] Prevent unauthorized access and preserve project/task ownership boundaries.
-- [ ] Package the Flyway migration in the task service and verify PostgreSQL startup.
-- [ ] Add service unit/integration tests and test migrations.
+- [ ] Add PostgreSQL-backed integration tests for task creation, updates, assignment, and history persistence.
 
 Current evidence:
 
-- `database/task-service/db/migration/V1__create_task_foundation.sql` exists.
-- `backend/task-service/pom.xml` and source scaffold exist.
-- Runtime task implementation is not confirmed.
+- Task runtime implementation and seven focused service tests are recorded in `02_Covered_Till_Now.md`.
+- Flyway V1 and Hibernate schema validation passed against a disposable PostgreSQL 17 instance.
+- Current tests mock the repositories; persistent CRUD/history behavior still needs direct integration coverage.
 
 ## Priority 2 — API Gateway
 

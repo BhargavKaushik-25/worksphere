@@ -1,9 +1,33 @@
 spring:
   application:
     name: ${TASK_SERVICE_NAME:task-service}
+  datasource:
+    url: ${TASK_DB_URL:jdbc:postgresql://localhost:5432/worksphere_task}
+    username: ${TASK_DB_USERNAME:worksphere}
+    password: ${TASK_DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: ${TASK_FLYWAY_ENABLED:true}
+    url: ${TASK_DB_URL:jdbc:postgresql://localhost:5432/worksphere_task}
+    user: ${TASK_DB_USERNAME:worksphere}
+    password: ${TASK_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${TASK_JPA_DDL_AUTO:validate}
+    properties:
+      hibernate:
+        format_sql: ${TASK_JPA_FORMAT_SQL:false}
 
 server:
   port: ${TASK_SERVICE_PORT:8084}
+
+worksphere:
+  services:
+    project:
+      url: ${PROJECT_SERVICE_URL:http://localhost:8083}
+    user:
+      url: ${USER_SERVICE_URL:http://localhost:8082}
 
 management:
   endpoints:
