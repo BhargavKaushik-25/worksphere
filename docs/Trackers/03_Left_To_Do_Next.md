@@ -5,21 +5,21 @@
 
 This is the active backlog tracker. Move an item here only if implementation is missing or evidence is not yet sufficient. When work is completed and validated, remove the item from this file and add the result to `02_Covered_Till_Now.md`.
 
-## Priority 1 — API Gateway
+## Priority 1 — Business-Service JWT Context Integration
 
-**Goal:** Create the MVP gateway required for service routing and request boundaries.
+**Goal:** Make the gateway-validated identity usable by protected business-service controllers without trusting client-supplied identity headers.
 
-- [ ] Create the API gateway module in `backend/api-gateway/`.
-- [ ] Implement routing for auth, user, project, and task APIs.
-- [ ] Implement JWT authentication forwarding/validation at the boundary.
-- [ ] Implement CORS, basic rate limiting if approved, and request correlation behavior.
-- [ ] Align gateway routes with `/api/v1/{resource}` API contracts.
-- [ ] Add gateway configuration and focused tests.
+- [ ] Coordinate a trusted service-side JWT validation/context approach with Authentication/Security and Backend Foundation owners.
+- [ ] Make user, project, and task services populate the `Authentication` principal/roles expected by their existing controllers.
+- [ ] Resolve organization context: current login tokens do not include an organization claim, while project authorization expects organization context.
+- [ ] Add focused service-security tests and an authenticated request through the gateway to a protected endpoint.
 
 Current evidence:
 
-- No `backend/api-gateway/` implementation exists.
-- Gateway behavior is design/planning only at this stage.
+- Gateway implementation and focused validation are recorded in `02_Covered_Till_Now.md`.
+- User, project, and task source currently has no JWT filter/security context adapter.
+- Existing business controllers expect a UUID `Authentication` principal; project authorization also uses organization context.
+- Do not add a new identity header contract or change service behavior without coordinating the trust model.
 
 ## Priority 2 — Angular Frontend
 

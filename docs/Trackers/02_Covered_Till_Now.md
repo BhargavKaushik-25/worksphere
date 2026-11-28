@@ -135,7 +135,7 @@ Confirmed behavior:
 - Requires progress to reach 100 before completion and rejects invalid task dates.
 - Records creation, edits, assignment, status, priority, and progress changes as append-only history rows.
 - Uses only task-service-owned tables; project and employee data are resolved through APIs, not cross-service database access.
-- Consumes an authenticated UUID principal and roles; standalone JWT validation/routing still depends on the pending API Gateway and shared service-security integration.
+- Consumes an authenticated UUID principal and roles; gateway JWT validation is implemented, but backend service JWT-to-Authentication context integration remains pending.
 
 Key evidence:
 
@@ -157,9 +157,42 @@ Validation on 2026-11-28:
 - `mvn -f backend/pom.xml -pl task-service -am test` passed against a fresh PostgreSQL 17 database: all 6 integration tests and 7 unit tests passed. Integration coverage verifies task creation/update/assignment persistence, JSONB history reload, and database checks for progress, dates, and history foreign keys.
 - The PostgreSQL integration class is enabled when `TASK_DB_URL` is a PostgreSQL JDBC URL; without it, those six tests are skipped and unit tests still run.
 
-Still pending: end-to-end authentication/routing through the not-yet-implemented API Gateway.
+Still pending: end-to-end authentication through business services, which do not yet consume the forwarded JWT into the `Authentication` context expected by their controllers.
 
-## 8. Repository Milestones
+## 8. API Gateway
+
+The reactive Spring Cloud Gateway is registered as `backend/api-gateway/` and listens on port 8080 by default.
+
+Verified routes and default targets:
+
+- Auth: `/api/v1/auth/login`, `/refresh-token`, `/logout`, `/me` to auth-service on port 8081; GET/POST only.
+- User: implemented organization, employee, department, and team controller paths under `/api/v1/organizations/**`, `/api/v1/employees/**`, and `/api/v1/departments/**` to user-service on port 8082; GET/POST/PATCH only.
+- Project: implemented project collection, detail, status, manager, and members paths under `/api/v1/projects/**` to project-service on port 8083; GET/POST/PATCH only.
+- Task: implemented task collection, detail, update, assignment, status, progress, and history paths under `/api/v1/tasks/**` to task-service on port 8084; GET/POST/PUT/PATCH only.
+
+Gateway boundary behavior:
+
+- Validates the HMAC JWT signature, expiration, UUID subject, and role claim using `AUTH_JWT_SECRET`; forwards the original bearer token unchanged.
+- Allows only auth login, refresh, logout, and gateway health probes without a bearer token.
+- Preserves valid UUID `X-Correlation-Id` values or replaces malformed/missing values; returns the ID on responses.
+- Uses configurable CORS origins (default `http://localhost:4200`), permits only methods used by verified APIs, and exposes the correlation header.
+- Uses configurable 2-second connect and 5-second response timeouts by default; emits safe 401/503/504/502 JSON errors for gateway-boundary and upstream transport failures.
+- Rate limiting is intentionally not configured; approval remains a product/operations decision.
+
+Configuration uses `API_GATEWAY_PORT`, `AUTH_SERVICE_URI`, `USER_SERVICE_URI`, `PROJECT_SERVICE_URI`, `TASK_SERVICE_URI`, `AUTH_JWT_SECRET`, `GATEWAY_CORS_ALLOWED_ORIGINS`, `GATEWAY_CONNECT_TIMEOUT_MS`, and `GATEWAY_RESPONSE_TIMEOUT`.
+
+Evidence and validation:
+
+- `backend/api-gateway/src/main/java/com/nexoralabs/worksphere/gateway/config/GatewayRoutes.java`
+- `backend/api-gateway/src/main/java/com/nexoralabs/worksphere/gateway/security/JwtTokenValidator.java`
+- `backend/api-gateway/src/main/java/com/nexoralabs/worksphere/gateway/web/GatewayBoundaryFilter.java`
+- `backend/api-gateway/src/test/java/com/nexoralabs/worksphere/gateway/config/GatewayRoutesTest.java`
+- `mvn -f backend/pom.xml -pl api-gateway -am test` passed; all 12 gateway tests passed.
+- `mvn -f backend/pom.xml package` passed for all backend modules, including the gateway.
+
+Integration risk: auth-service issues tokens, but user/project/task services currently have no JWT filter or documented trusted identity-header contract. The gateway therefore validates and forwards credentials, but protected backend calls still need service-side JWT context handling before end-to-end authentication can be claimed. Auth login tokens currently have subject/roles but no organization claim; organization-scoped service authorization needs a coordinated claim/context design.
+
+## 9. Repository Milestones
 
 Representative commits confirmed in local history:
 
@@ -170,15 +203,15 @@ Representative commits confirmed in local history:
 - `0d2ea2a` — user organization foundation
 - `0a56bd2` — project management foundation
 
-## 9. Documentation Baseline
+## 10. Documentation Baseline
 
 Project charter, vision, requirements, architecture, database/API/design, deployment, testing, quality, and planning documentation is present under `docs/`. This counts as project/specification coverage, not implementation coverage.
 
-## 10. Items Not Yet Confirmed by this Tracker
+## 11. Items Not Yet Confirmed by this Tracker
 
 The presence of source folders or documentation does not prove feature completion. Pending or unverified areas must remain in `03_Left_To_Do_Next.md` until source code, tests, and validation confirm completion.
 
-## 11. Maintenance Rule
+## 12. Maintenance Rule
 
 Whenever a task is implemented and validated:
 

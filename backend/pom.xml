@@ -28,5 +28,6 @@
         <module>user-service</module>
         <module>project-service</module>
         <module>task-service</module>
+        <module>api-gateway</module>
     </modules>
 </project>
