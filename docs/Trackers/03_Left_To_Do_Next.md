@@ -5,19 +5,7 @@
 
 This is the active backlog tracker. Move an item here only if implementation is missing or evidence is not yet sufficient. When work is completed and validated, remove the item from this file and add the result to `02_Covered_Till_Now.md`.
 
-## Priority 1 — Task Persistence Integration Coverage
-
-**Goal:** Add database-backed task behavior tests after the service implementation.
-
-- [ ] Add PostgreSQL-backed integration tests for task creation, updates, assignment, and history persistence.
-
-Current evidence:
-
-- Task runtime implementation and seven focused service tests are recorded in `02_Covered_Till_Now.md`.
-- Flyway V1 and Hibernate schema validation passed against a disposable PostgreSQL 17 instance.
-- Current tests mock the repositories; persistent CRUD/history behavior still needs direct integration coverage.
-
-## Priority 2 — API Gateway
+## Priority 1 — API Gateway
 
 **Goal:** Create the MVP gateway required for service routing and request boundaries.
 
@@ -33,7 +21,7 @@ Current evidence:
 - No `backend/api-gateway/` implementation exists.
 - Gateway behavior is design/planning only at this stage.
 
-## Priority 3 — Angular Frontend
+## Priority 2 — Angular Frontend
 
 **Goal:** Build the complete MVP web application.
 
@@ -54,7 +42,7 @@ Current evidence:
 - `frontend/` is empty.
 - Angular structure and dependencies are not initialized.
 
-## Priority 4 — End-to-End MVP Workflow
+## Priority 3 — End-to-End MVP Workflow
 
 **Goal:** Prove the complete business workflow across frontend, gateway, services, and database.
 
@@ -72,7 +60,7 @@ Current evidence:
 - `testing/` is empty.
 - Task and frontend tests are not present.
 
-## Priority 5 — Docker and Local Operations
+## Priority 4 — Docker and Local Operations
 
 **Goal:** Make the MVP runnable locally as an integrated system.
 
@@ -90,7 +78,7 @@ Current evidence:
 - `deployment/` and `infrastructure/` are empty.
 - No Dockerfile or Docker Compose file was found at review time.
 
-## Priority 6 — CI/CD and Quality Automation
+## Priority 5 — CI/CD and Quality Automation
 
 **Goal:** Automate repeatable validation and protect the main branch.
 
@@ -107,7 +95,7 @@ Current evidence:
 - `.github/workflows/` does not exist.
 - CI workflow YAML is not present.
 
-## Priority 7 — API and Documentation Synchronization
+## Priority 6 — API and Documentation Synchronization
 
 **Goal:** Keep executable contracts and repository documentation synchronized.
 
@@ -137,10 +125,9 @@ Do not mark an item complete merely because code was started or a TODO was added
 
 ## Suggested Next Implementation Sequence
 
-1. Complete the task management service and migration validation.
-2. Create the API gateway module and route/auth integration.
-3. Initialize Angular and implement authentication and core layouts.
-4. Add project/task frontend flows.
-5. Add Docker Compose and local operations.
-6. Add integration/end-to-end tests and CI workflows.
-7. Complete API/documentation synchronization and final MVP verification.
+1. Create the API gateway module and route/auth integration.
+2. Initialize Angular and implement authentication and core layouts.
+3. Add project/task frontend flows.
+4. Add Docker Compose and local operations.
+5. Add cross-service integration/end-to-end tests and CI workflows.
+6. Complete API/documentation synchronization and final MVP verification.

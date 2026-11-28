@@ -146,6 +146,7 @@ Key evidence:
 - `backend/task-service/src/main/java/com/nexoralabs/worksphere/task/domain/Task.java`
 - `backend/task-service/src/main/java/com/nexoralabs/worksphere/task/domain/TaskHistory.java`
 - `backend/task-service/src/test/java/com/nexoralabs/worksphere/task/service/TaskServiceTest.java`
+- `backend/task-service/src/test/java/com/nexoralabs/worksphere/task/service/TaskServicePostgresIntegrationTest.java`
 
 Validation on 2026-11-28:
 
@@ -153,8 +154,10 @@ Validation on 2026-11-28:
 - `mvn -f backend/pom.xml test` passed; all 23 backend tests passed across auth, user, project, and task services.
 - The packaged JAR contains `db/migration/V1__create_task_foundation.sql`.
 - An isolated PostgreSQL 17 startup applied Flyway V1 and passed Hibernate schema/repository validation. The disposable database was removed after the check.
+- `mvn -f backend/pom.xml -pl task-service -am test` passed against a fresh PostgreSQL 17 database: all 6 integration tests and 7 unit tests passed. Integration coverage verifies task creation/update/assignment persistence, JSONB history reload, and database checks for progress, dates, and history foreign keys.
+- The PostgreSQL integration class is enabled when `TASK_DB_URL` is a PostgreSQL JDBC URL; without it, those six tests are skipped and unit tests still run.
 
-Still pending: PostgreSQL CRUD/history integration tests and end-to-end authentication/routing through the not-yet-implemented API Gateway.
+Still pending: end-to-end authentication/routing through the not-yet-implemented API Gateway.
 
 ## 8. Repository Milestones
 
