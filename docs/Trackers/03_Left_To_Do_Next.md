@@ -5,23 +5,7 @@
 
 This is the active backlog tracker. Move an item here only if implementation is missing or evidence is not yet sufficient. When work is completed and validated, remove the item from this file and add the result to `02_Covered_Till_Now.md`.
 
-## Priority 1 — Business-Service JWT Context Integration
-
-**Goal:** Make the gateway-validated identity usable by protected business-service controllers without trusting client-supplied identity headers.
-
-- [ ] Coordinate a trusted service-side JWT validation/context approach with Authentication/Security and Backend Foundation owners.
-- [ ] Make user, project, and task services populate the `Authentication` principal/roles expected by their existing controllers.
-- [ ] Resolve organization context: current login tokens do not include an organization claim, while project authorization expects organization context.
-- [ ] Add focused service-security tests and an authenticated request through the gateway to a protected endpoint.
-
-Current evidence:
-
-- Gateway implementation and focused validation are recorded in `02_Covered_Till_Now.md`.
-- User, project, and task source currently has no JWT filter/security context adapter.
-- Existing business controllers expect a UUID `Authentication` principal; project authorization also uses organization context.
-- Do not add a new identity header contract or change service behavior without coordinating the trust model.
-
-## Priority 2 — Angular Frontend
+## Priority 1 — Angular Frontend
 
 **Goal:** Build the complete MVP web application.
 
@@ -42,7 +26,7 @@ Current evidence:
 - `frontend/` is empty.
 - Angular structure and dependencies are not initialized.
 
-## Priority 3 — End-to-End MVP Workflow
+## Priority 2 — End-to-End MVP Workflow
 
 **Goal:** Prove the complete business workflow across frontend, gateway, services, and database.
 
@@ -56,11 +40,12 @@ Current evidence:
 
 Current evidence:
 
-- Auth, user, and project unit/service tests exist only in their service modules.
+- Auth, user, project, task, and gateway focused tests exist in their respective modules.
 - `testing/` is empty.
-- Task and frontend tests are not present.
+- Frontend tests and a live auth-to-user-to-project-to-task/browser workflow are not present.
+- The gateway protected-route integration test uses a downstream test server; real running services have not yet been verified together.
 
-## Priority 4 — Docker and Local Operations
+## Priority 3 — Docker and Local Operations
 
 **Goal:** Make the MVP runnable locally as an integrated system.
 
@@ -78,7 +63,7 @@ Current evidence:
 - `deployment/` and `infrastructure/` are empty.
 - No Dockerfile or Docker Compose file was found at review time.
 
-## Priority 5 — CI/CD and Quality Automation
+## Priority 4 — CI/CD and Quality Automation
 
 **Goal:** Automate repeatable validation and protect the main branch.
 
@@ -95,7 +80,7 @@ Current evidence:
 - `.github/workflows/` does not exist.
 - CI workflow YAML is not present.
 
-## Priority 6 — API and Documentation Synchronization
+## Priority 5 — API and Documentation Synchronization
 
 **Goal:** Keep executable contracts and repository documentation synchronized.
 
@@ -125,9 +110,9 @@ Do not mark an item complete merely because code was started or a TODO was added
 
 ## Suggested Next Implementation Sequence
 
-1. Create the API gateway module and route/auth integration.
-2. Initialize Angular and implement authentication and core layouts.
-3. Add project/task frontend flows.
+1. Initialize Angular and implement authentication and core layouts.
+2. Add project/task frontend flows.
+3. Add live cross-service integration and end-to-end tests for auth, organization boundaries, projects, and tasks.
 4. Add Docker Compose and local operations.
-5. Add cross-service integration/end-to-end tests and CI workflows.
+5. Add CI workflows and migration/security checks.
 6. Complete API/documentation synchronization and final MVP verification.

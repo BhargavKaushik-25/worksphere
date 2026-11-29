@@ -23,11 +23,18 @@ server:
   port: ${TASK_SERVICE_PORT:8084}
 
 worksphere:
+  security:
+    jwt:
+      enabled: true
   services:
     project:
       url: ${PROJECT_SERVICE_URL:http://localhost:8083}
     user:
       url: ${USER_SERVICE_URL:http://localhost:8082}
+
+auth:
+  jwt:
+    secret: ${AUTH_JWT_SECRET:}
 
 management:
   endpoints:

@@ -135,7 +135,7 @@ Confirmed behavior:
 - Requires progress to reach 100 before completion and rejects invalid task dates.
 - Records creation, edits, assignment, status, priority, and progress changes as append-only history rows.
 - Uses only task-service-owned tables; project and employee data are resolved through APIs, not cross-service database access.
-- Consumes an authenticated UUID principal and roles; gateway JWT validation is implemented, but backend service JWT-to-Authentication context integration remains pending.
+- Consumes an authenticated UUID principal and roles from the shared JWT security chain; Task Service resolves its employee and organization through User Service.
 
 Key evidence:
 
@@ -157,7 +157,7 @@ Validation on 2026-11-28:
 - `mvn -f backend/pom.xml -pl task-service -am test` passed against a fresh PostgreSQL 17 database: all 6 integration tests and 7 unit tests passed. Integration coverage verifies task creation/update/assignment persistence, JSONB history reload, and database checks for progress, dates, and history foreign keys.
 - The PostgreSQL integration class is enabled when `TASK_DB_URL` is a PostgreSQL JDBC URL; without it, those six tests are skipped and unit tests still run.
 
-Still pending: end-to-end authentication through business services, which do not yet consume the forwarded JWT into the `Authentication` context expected by their controllers.
+Still pending: full live service-to-service and browser workflow verification; focused security tests currently use service mocks or a downstream gateway stub.
 
 ## 8. API Gateway
 
@@ -187,12 +187,40 @@ Evidence and validation:
 - `backend/api-gateway/src/main/java/com/nexoralabs/worksphere/gateway/security/JwtTokenValidator.java`
 - `backend/api-gateway/src/main/java/com/nexoralabs/worksphere/gateway/web/GatewayBoundaryFilter.java`
 - `backend/api-gateway/src/test/java/com/nexoralabs/worksphere/gateway/config/GatewayRoutesTest.java`
-- `mvn -f backend/pom.xml -pl api-gateway -am test` passed; all 12 gateway tests passed.
+- `mvn -f backend/pom.xml -pl api-gateway -am test` passed; all 14 gateway tests passed, including an authenticated protected task-route request with bearer/correlation forwarding and a missing-token rejection before downstream forwarding.
 - `mvn -f backend/pom.xml package` passed for all backend modules, including the gateway.
 
-Integration risk: auth-service issues tokens, but user/project/task services currently have no JWT filter or documented trusted identity-header contract. The gateway therefore validates and forwards credentials, but protected backend calls still need service-side JWT context handling before end-to-end authentication can be claimed. Auth login tokens currently have subject/roles but no organization claim; organization-scoped service authorization needs a coordinated claim/context design.
+## 9. Business-Service JWT Context Integration
 
-## 9. Repository Milestones
+Business services now consume the existing signed JWT without changing token claims, UUID identifiers, endpoint contracts, or MVP scope.
+
+- Shared opt-in servlet security validates HMAC signature, expiry, UUID subject, and role strings, then creates the UUID principal and `ROLE_*` authorities expected by controllers.
+- User Service enables the shared security chain; `/api/v1/employees/me` continues to resolve the employee profile from the authenticated UUID and returns its stored organization ID. Client-supplied identity headers and organization claims do not override the stored profile.
+- Project Service enables JWT security and resolves `/api/v1/employees/me` with the original bearer token. It verifies profile `authUserId`, active status, and organization UUID, then puts that UUID into the existing authentication details used by project authorization. The lookup is bounded by configurable connect/read timeouts and fails closed.
+- Task Service enables the shared security chain and retains its existing User Service profile lookups for caller employee/organization context.
+- The Gateway continues validating and forwarding the original bearer token; no trusted identity headers were introduced.
+
+Key evidence:
+
+- `backend/shared/src/main/java/com/nexoralabs/worksphere/shared/security/BearerJwtAuthenticationFilter.java`
+- `backend/shared/src/main/java/com/nexoralabs/worksphere/shared/security/BearerJwtAutoConfiguration.java`
+- `backend/user-service/src/test/java/com/nexoralabs/worksphere/user/api/UserServiceJwtSecurityTest.java`
+- `backend/project-service/src/main/java/com/nexoralabs/worksphere/project/security/ProjectUserContextFilter.java`
+- `backend/project-service/src/test/java/com/nexoralabs/worksphere/project/security/ProjectSecurityIntegrationTest.java`
+- `backend/task-service/src/test/java/com/nexoralabs/worksphere/task/security/TaskJwtSecurityTest.java`
+- `backend/api-gateway/src/test/java/com/nexoralabs/worksphere/gateway/GatewayProtectedRouteIntegrationTest.java`
+
+Validation on 2026-11-29:
+
+- `mvn -f backend/pom.xml package` passed across all seven backend modules; all included tests passed. The six task PostgreSQL integration tests are skipped by the default full package run when `TASK_DB_URL` is unset.
+- `mvn -f backend/pom.xml -pl task-service -am test` passed with a disposable PostgreSQL 17 database and `AUTH_JWT_SECRET`: all 16 task/shared tests passed, including all six persistence integration tests.
+- Gateway test passed an authenticated request to the protected task route and verified the bearer token and `X-Correlation-Id` reached the downstream test server.
+
+Runtime requirement: provide the same `AUTH_JWT_SECRET` (at least 32 characters) to auth-service, gateway, and all JWT-enabled business services. Project Service also needs `USER_SERVICE_URL`; its profile lookup fails closed when User Service is unavailable or returns invalid profile data.
+
+Remaining integration risk: the gateway protected-route test uses a downstream HTTP stub, and Project Service security tests mock the User Service API. A live multi-service/browser workflow remains in the End-to-End MVP Workflow backlog.
+
+## 10. Repository Milestones
 
 Representative commits confirmed in local history:
 
@@ -203,15 +231,15 @@ Representative commits confirmed in local history:
 - `0d2ea2a` — user organization foundation
 - `0a56bd2` — project management foundation
 
-## 10. Documentation Baseline
+## 11. Documentation Baseline
 
 Project charter, vision, requirements, architecture, database/API/design, deployment, testing, quality, and planning documentation is present under `docs/`. This counts as project/specification coverage, not implementation coverage.
 
-## 11. Items Not Yet Confirmed by this Tracker
+## 12. Items Not Yet Confirmed by this Tracker
 
 The presence of source folders or documentation does not prove feature completion. Pending or unverified areas must remain in `03_Left_To_Do_Next.md` until source code, tests, and validation confirm completion.
 
-## 12. Maintenance Rule
+## 13. Maintenance Rule
 
 Whenever a task is implemented and validated:
 
